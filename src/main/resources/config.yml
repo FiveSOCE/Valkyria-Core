@@ -325,7 +325,7 @@ guides:
 item-cooldowns:
   ender-pearl:
     enabled: true
-    ticks: 60 # 3 seconds
+    ticks: 200 # 10 seconds
     bypass-permission: "miracore.cooldowns.bypass"
   enchanted-golden-apple:
     enabled: true
@@ -334,5 +334,5 @@ item-cooldowns:
 
 # Seasonal reset policy; confirm Vault account scope before enabling economy resets.
 seasonal-reset:
-  starting-balance: 0
+  starting-balance: 25000
   confirm-vault-player-scope: false
