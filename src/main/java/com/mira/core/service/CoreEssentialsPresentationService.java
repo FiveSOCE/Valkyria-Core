@@ -270,6 +270,10 @@ public final class CoreEssentialsPresentationService {
             case "foreverAlone" -> "<red>No one to reply to.";
 
             // Common confirmations.
+            case "typeTpaccept" -> plugin.getConfig().getBoolean("integrations.essentials.clickable-teleport-requests", true)
+                    ? "<green><click:run_command:/essentials:tpaccept>[Accept]</click></green>" : value;
+            case "typeTpdeny" -> plugin.getConfig().getBoolean("integrations.essentials.clickable-teleport-requests", true)
+                    ? "<red><click:run_command:/essentials:tpdeny>[Decline]</click></red>" : value;
             case "backUsageMsg" -> "<gray>Returning...";
             case "dontMoveMessage" -> "<gray>Teleporting in <secondary>{0}<gray>. Don't move.";
             case "backAfterDeath" -> "<gray>Use <secondary>/back<gray> to return.";
