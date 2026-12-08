@@ -20,6 +20,7 @@ public class MiraCorePlugin extends JavaPlugin {
     private CoreServiceRegistry serviceRegistry;
     private CoreCooldownService cooldownService;
     private CoreModuleRegistry moduleRegistry;
+    private CoreStartupReport startupReport;
     private CorePlayerProfileService profileService;
     private CoreNotificationService notificationService;
     private CoreAuditService auditService;
@@ -43,6 +44,10 @@ public class MiraCorePlugin extends JavaPlugin {
     public void onEnable() {
         ValkyriaDataMigration.migrate(this);
         saveDefaultConfig();
+        if (getConfig().getBoolean("console.startup-summary", true)) {
+            startupReport = new CoreStartupReport(this);
+            startupReport.install();
+        }
         seasonalReset = new com.valkyria.core.SeasonalPlayerReset(this);
         getServer().getPluginManager().registerEvents(seasonalReset, this);
 
@@ -124,29 +129,50 @@ public class MiraCorePlugin extends JavaPlugin {
             getLogger().warning("A separate plugin named MOTD is installed. ValkyriaCore now owns the server-list MOTD; remove the old MOTD JAR to avoid competing ping listeners.");
         }
 
+        if (startupReport != null) {
+            // ServerLoadEvent occurs after plugin enablement; one tick later allows startup callbacks to finish.
+            getServer().getPluginManager().registerEvents(new org.bukkit.event.Listener() {
+                @org.bukkit.event.EventHandler
+                public void loaded(org.bukkit.event.server.ServerLoadEvent event) {
+                    if (startupReport != null) getServer().getScheduler().runTask(MiraCorePlugin.this, MiraCorePlugin.this::finishStartup);
+                }
+            }, this);
+            // Bounded fallback for reloads or hosts not delivering ServerLoadEvent.
+            getServer().getScheduler().runTaskLater(this, this::finishStartup, 100L);
+        }
         getServer().getScheduler().runTask(this, () -> {
             playerJoinService.syncStartingGroupAccess();
-            if (essentialsPresentation.sync(true)) {
+            if (essentialsPresentation.sync(true) && startupReport == null) {
                 getLogger().info("EssentialsX presentation bridge ready: " + essentialsPresentation.status());
             }
         });
+        if (startupReport == null) {
+            getLogger().info("ValkyriaCore v" + api.version() + " enabled. Shared suite services registered.");
+            if (getConfig().getBoolean("diagnostics.startup-check", true)) {
+                getServer().getScheduler().runTask(this, () -> {
+                    DiagnosticReport report = api.runDiagnostics();
+                    getLogger().log(report.passed() ? java.util.logging.Level.INFO : java.util.logging.Level.WARNING,
+                        "Startup diagnostics: " + report.passedCount() + "/" + report.checks().size() + " checks passed.");
+                });
+            }
+        }
+    }
 
-        getLogger().info("ValkyriaCore v" + api.version() + " enabled. Shared suite services registered.");
-
-        if (getConfig().getBoolean("diagnostics.startup-check", true)) {
-            getServer().getScheduler().runTask(this, () -> {
-                DiagnosticReport report = api.runDiagnostics();
-                if (report.passed()) {
-                    getLogger().info("Startup diagnostics passed " + report.passedCount() + "/" + report.checks().size() + " checks.");
-                } else {
-                    getLogger().warning("Startup diagnostics failed: " + report.passedCount() + "/" + report.checks().size() + " checks passed. Run /valkyriacore test for details.");
-                }
-            });
+    private void finishStartup() {
+        CoreStartupReport report = startupReport;
+        if (report == null) return;
+        startupReport = null;
+        try {
+            DiagnosticReport diagnostics = getConfig().getBoolean("diagnostics.startup-check", true) ? api.runDiagnostics() : null;
+            report.finish(moduleRegistry, diagnostics, essentialsPresentation.status());
+        } finally {
+            report.close();
         }
     }
 
     @Override
     public void onDisable() {
+        if (startupReport != null) { startupReport.close(); startupReport = null; }
         if (api != null) getServer().getServicesManager().unregister(MiraCore.class, api);
         if (serviceRegistry != null && api != null) serviceRegistry.unregister(MiraCore.class, api);
         if (cooldownService != null) cooldownService.clearAll();
