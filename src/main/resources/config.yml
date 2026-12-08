@@ -45,6 +45,10 @@ join-message:
   enabled: true
   format: "%rank% &f%player% Has Joined."
 
+# Consolidate routine Valkyria startup announcements; warnings and errors remain visible.
+console:
+  startup-summary: true
+
 # Runs a compact self-check shortly after startup and writes the result to console.
 diagnostics:
   startup-check: true
