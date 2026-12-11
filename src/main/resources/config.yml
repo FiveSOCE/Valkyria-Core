@@ -340,3 +340,12 @@ item-cooldowns:
 seasonal-reset:
   starting-balance: 25000
   confirm-vault-player-scope: false
+
+# Optional shared Factions spawn for consuming plugins. Empty world disables it.
+shared-spawn:
+  world: ''
+  x: 0.0
+  y: 64.0
+  z: 0.0
+  yaw: 0.0
+  pitch: 0.0

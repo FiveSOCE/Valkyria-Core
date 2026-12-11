@@ -184,6 +184,16 @@ public class MiraCorePlugin extends JavaPlugin {
         }
     }
 
+    /** Shared explicit server spawn; never guesses a destination from world order. */
+    public org.bukkit.Location configuredSpawn(){
+        var section=getConfig().getConfigurationSection("shared-spawn");
+        if(section==null)return null;
+        var world=org.bukkit.Bukkit.getWorld(section.getString("world",""));
+        if(world==null||!section.isDouble("x")&&!section.isInt("x")||!section.contains("y")||!section.contains("z"))return null;
+        double x=section.getDouble("x"),y=section.getDouble("y"),z=section.getDouble("z");
+        if(!Double.isFinite(x)||!Double.isFinite(y)||!Double.isFinite(z)||y<world.getMinHeight()||y>=world.getMaxHeight())return null;
+        return new org.bukkit.Location(world,x,y,z,(float)section.getDouble("yaw"),(float)section.getDouble("pitch"));
+    }
     public MiraCoreApiImpl api() { return api; }
     public MessageService messages() { return messageService; }
     public MaintenanceService maintenance() { return maintenanceService; }

@@ -229,3 +229,5 @@ Use only on a disposable staging server until full integration testing passes.
 ## Consolidated startup console
 
 By default ValkyriaCore prints one suite startup summary after server loading. It lists enabled, failed/disabled and degraded installed Valkyria plugins, Core diagnostics, and captured startup warnings. Temporary per-plugin JUL filters suppress recognized routine INFO startup messages only; genuine warnings/errors and stack traces remain immediately visible. Other plugins, pre-Core messages, Paper's own lifecycle logger and nonmatching informational messages are not suppressed. Filters are restored after startup or Core shutdown. No other suite JAR needs replacement for this feature. Set `console.startup-summary: false` in Core config and restart to restore ordinary announcements.
+
+Shared spawn: configure `shared-spawn` in Core config.yml with loaded world and coordinates. `configuredSpawn()` exposes an explicitly configured location to trusted server plugins; null when unset. Does not replace Essentials spawn commands.
